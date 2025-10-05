@@ -2,7 +2,7 @@
 # Пути к файлам данных, относительно корня проекта.
 
 paths:
-  input_csv: "data/input/hex_grid_wkt_latlon_CORRECT.csv"
+  input_csv: "data/input/hex_grid_wkt_latlon_CORRECT_big.csv"
   metrics_csv: "data/output/hex_metrics.csv"
   scaled_metrics_json: "data/output/hex_metrics_scaled.json"
   scaled_metrics_base: "data/output/hex_metrics_scaled"

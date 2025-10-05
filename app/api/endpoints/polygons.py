@@ -1,56 +1,44 @@
 # app/api/endpoints/polygons.py
 
 import math
-import pandas as pd
-from fastapi import APIRouter, Query, HTTPException, Request
+from fastapi import APIRouter, Query, Depends
+from typing import List
 
-from app.api.schemas import UserChoice, PaginatedPolygonResponse
-from app.services.scoring import score_tiles
+from app.api.schemas import UserChoice, PaginatedPolygonResponse, PolygonScoreResponse
+from app.use_cases.rank_polygons import RankPolygonsUseCase
+from app.api.dependencies import get_rank_polygons_use_case
+from app.domain.models import Polygon
 
 router = APIRouter()
 
-@router.post("/rank_polygons/", response_model=PaginatedPolygonResponse)
+@router.post("/rank_polygons/", response_model=PaginatedPolygonResponse, tags=["Polygons"])
 async def rank_polygons(
-    request: Request, # Добавляем объект Request для доступа к app.state
     user_choice: UserChoice,
+    use_case: RankPolygonsUseCase = Depends(get_rank_polygons_use_case),
     page: int = Query(1, description="Номер страницы", ge=1),
     size: int = Query(100, description="Количество элементов на странице", ge=1, le=100)
 ):
     """
-    Ранжирует полигоны на основе пользовательских предпочтений и возвращает пагинированный результат.
+    Ранжирует полигоны на основе пользовательских предпочтений.
     """
-    # Получаем DataFrame из состояния приложения
-    hex_grid_data = request.app.state.hex_grid_data
-    
-    if hex_grid_data is None or hex_grid_data.empty:
-        raise HTTPException(
-            status_code=503, 
-            detail="Service Unavailable: Polygon data is not loaded. Check server logs."
-        )
+    # 1. Делегируем всю бизнес-логику в use case
+    ranked_polygons: List[Polygon] = use_case.execute(user_choice)
 
-    user_df = pd.DataFrame([user_choice.dict()])
-    ranked_polygons = score_tiles(user_df, hex_grid_data)
-
+    # 2. Выполняем пагинацию и преобразование в DTO для ответа
     total_items = len(ranked_polygons)
-    if total_items == 0:
-        return {
-            "total_items": 0,
-            "total_pages": 0,
-            "current_page": page,
-            "page_size": size,
-            "items": []
-        }
-        
     total_pages = math.ceil(total_items / size)
-
+    
     start_index = (page - 1) * size
     end_index = start_index + size
-    paginated_items = ranked_polygons.iloc[start_index:end_index]
+    paginated_polygons = ranked_polygons[start_index:end_index]
 
-    return {
-        "total_items": total_items,
-        "total_pages": total_pages,
-        "current_page": page,
-        "page_size": size,
-        "items": paginated_items.to_dict(orient='records')
-    }
+    # 3. Собираем финальный ответ
+    return PaginatedPolygonResponse(
+        total_items=total_items,
+        total_pages=total_pages,
+        current_page=page,
+        page_size=size,
+        items=[
+            PolygonScoreResponse(wkt=p.wkt, score=p.score) for p in paginated_polygons
+        ]
+    )

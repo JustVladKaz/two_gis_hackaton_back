@@ -58,22 +58,22 @@ uvicorn app.main:app --reload
 
 **Эндпоинт:** `GET /categories`
 
-Возвращает список всех доступных категорий (метрик), которые можно использовать для ранжирования.
+Возвращает словарь всех доступных категорий (метрик). Ключ - машиночитаемое имя для API, значение - человекочитаемое имя для отображения в UI.
 
 **Пример ответа:**
 
 ```json
-[
-  "cafe_restaurants",
-  "groceries",
-  "transport_metro",
-  "parkings",
-  "parks",
-  "schools_kindergartens",
-  "health_pharmacies",
-  "night_life",
-  "sport"
-]
+{
+  "cafe_restaurants": "Кафе и рестораны",
+  "groceries": "Продукты / супермаркеты",
+  "transport_metro": "Транспорт / метро",
+  "parkings": "Парковки",
+  "parks": "Парки",
+  "schools_kindergartens": "Школы и детсады",
+  "health_pharmacies": "Медицина и аптеки",
+  "night_life": "Ночная жизнь",
+  "sport": "Фитнес и Спорт"
+}
 ```
 
 ### Ранжирование полигонов

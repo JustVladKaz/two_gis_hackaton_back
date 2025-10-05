@@ -1,13 +1,16 @@
 # app/api/endpoints/categories.py
 
 from fastapi import APIRouter
-from typing import List
+from typing import Dict
 
-from app.core.config import CATEGORIES
+from app.core.settings import settings
 
 router = APIRouter()
 
-@router.get("/categories", response_model=List[str])
+@router.get("/categories", response_model=Dict[str, str], tags=["Categories"])
 async def get_categories():
-    """Возвращает список всех доступных категорий для выбора."""
-    return list(CATEGORIES.keys())
+    """
+    Возвращает словарь всех доступных категорий для выбора,
+    где ключ - машиночитаемое имя, а значение - человекочитаемое.
+    """
+    return settings.categories
